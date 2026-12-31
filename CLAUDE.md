@@ -37,6 +37,16 @@ Inside a container, `localhost` refers to the container itself, not the host mac
 
 This applies to all environment variables, configuration files, and code that references service hosts.
 
+## Videos (Fase 03)
+
+The video module (`nestjs-project/src/videos/`) implements upload, processing, and delivery of videos:
+
+- **Upload** — `POST /videos` pre-registers the video as a draft and returns presigned multipart upload URLs (direct-to-storage, up to 10GB, no bytes through the API). `POST /videos/:id/complete` finalizes the multipart upload and enqueues a `video.process` job.
+- **Processing** — a BullMQ queue (Redis) delivers the job to a separate NestJS worker (`nestjs-project/src/worker/`) that runs FFmpeg/ffprobe to extract duration/metadata, generate a thumbnail, and set the status (`draft → processing → ready | error`).
+- **Delivery** — public endpoints keyed by a unique slug: `GET /videos/:slug` (details), `GET /videos/:slug/stream` (HTTP Range / 206), `GET /videos/:slug/download`, `GET /videos/:slug/thumbnail`.
+- **Storage** — S3-compatible object storage (MinIO locally, S3 in production) via `StorageService` (`nestjs-project/src/storage/`), single bucket `streamtube` with `videos/{id}/...` keys.
+- **Infrastructure** — `minio`, `redis`, and `video-worker` run alongside the API and PostgreSQL in `nestjs-project/compose.yaml`.
+
 ## Working Principles
 
 - **Single Responsibility:** each module, service, and function should have a clear, focused responsibility. Re-evaluate adherence at every step — when a module starts owning logic or entities that are not its own (e.g., a service creating an entity from another domain), extract it immediately into the proper module instead of deferring to a later corrective task.

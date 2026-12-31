@@ -1,6 +1,7 @@
 import { DataSource } from 'typeorm';
 import { User } from '../users/entities/user.entity';
 import { Channel } from '../channels/entities/channel.entity';
+import { Video } from '../videos/entities/video.entity';
 import { RefreshToken } from '../auth/entities/refresh-token.entity';
 import { VerificationToken } from '../auth/entities/verification-token.entity';
 import { CreateUsersAndChannels1775687773260 } from './migrations/1775687773260-CreateUsersAndChannels';
@@ -19,7 +20,7 @@ describe('Database migrations (integration)', () => {
 
   beforeAll(async () => {
     dataSource = createTestDataSource(
-      [User, Channel, RefreshToken, VerificationToken],
+      [User, Channel, RefreshToken, VerificationToken, Video],
       {
         synchronize: false,
         migrations: [
@@ -35,10 +36,12 @@ describe('Database migrations (integration)', () => {
       ...MANAGED_TABLES.map((table) =>
         dataSource.query(`DROP TABLE IF EXISTS "${table}" CASCADE`),
       ),
+      dataSource.query(`DROP TABLE IF EXISTS "videos" CASCADE`),
       dataSource.query(`DROP TABLE IF EXISTS "migrations" CASCADE`),
       dataSource.query(
         `DROP TYPE IF EXISTS "verification_tokens_type_enum" CASCADE`,
       ),
+      dataSource.query(`DROP TYPE IF EXISTS "videos_status_enum" CASCADE`),
     ]);
   });
 

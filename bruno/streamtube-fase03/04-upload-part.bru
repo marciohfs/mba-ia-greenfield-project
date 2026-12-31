@@ -1,0 +1,26 @@
+meta {
+  name: 4. Upload Part (PUT presigned URL)
+  type: http
+  seq: 4
+}
+
+put {
+  url: {{uploadUrl}}
+  body: none
+  auth: none
+}
+
+docs {
+  # O uploadUrl vem da resposta do "3. Initiate Upload" (campo parts[0].uploadUrl).
+  #
+  # IMPORTANTE: o host da URL e `minio:9000` e ele FAZ PARTE da assinatura
+  # (X-Amz-SignedHeaders=host). NAO troque `minio` por `localhost` — isso
+  # invalida a assinatura e retorna 403.
+  #
+  # Para rodar o PUT corretamente, use o container (onde `minio` resolve):
+  #   docker compose exec nestjs-api curl -s -X PUT "<uploadUrl>" \
+  #     --data-binary @/tmp/test.mp4 -o /dev/null -D -
+  #
+  # O ETag retornado no header da resposta deste PUT entra na variavel {{etag}}.
+}
+

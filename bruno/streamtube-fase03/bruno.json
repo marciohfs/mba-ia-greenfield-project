@@ -1,0 +1,6 @@
+{
+  "version": "1",
+  "name": "StreamTube - Fase 03 (Videos)",
+  "type": "collection",
+  "ignore": ["node_modules", ".git"]
+}

@@ -1,0 +1,25 @@
+meta {
+  name: 3. Initiate Upload (POST /videos)
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{baseUrl}}/videos
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  Authorization: Bearer {{access_token}}
+}
+
+body:json {
+  {
+    "title": "Meu video",
+    "fileName": "test.mp4",
+    "mimeType": "video/mp4",
+    "fileSize": 123456
+  }
+}

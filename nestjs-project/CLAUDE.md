@@ -34,6 +34,9 @@ docker compose exec nestjs-api npm run start:dev
 Services:
 - `nestjs-api` — NestJS API, port `3000`
 - `db` — PostgreSQL 17, port `5432`, database `streamtube`, user/password `streamtube`
+- `redis` — Redis 7, port `6379` (backend da fila BullMQ)
+- `minio` — object storage S3-compatível (API `9000`, console `9001`, credenciais `minioadmin`/`minioadmin`)
+- `video-worker` — app NestJS separado com FFmpeg, consome a fila `video-processing`
 
 All verification and teardown commands run on the **host machine**:
 
@@ -60,6 +63,7 @@ docker compose down
 
 ```bash
 npm run start:dev                        # Dev server with hot-reload
+npm run start:worker:dev                 # Video worker (consome a fila video-processing)
 npm run build                            # Compile to dist/
 npm run start:prod                       # Run compiled build
 
@@ -148,6 +152,16 @@ NestJS with standard module structure. Source lives in `src/`, compiled output i
 
 - Each domain feature gets its own module (e.g., `UsersModule`, `VideosModule`) registered in `AppModule`
 - Controllers handle HTTP routing; Services hold business logic; both are scoped to their module
+
+### Videos (Fase 03)
+
+- **`src/videos/`** — `VideosModule` (entity `Video`, controller, service, `VideoProcessingProcessor`).
+  - Upload: `POST /videos` pré-cadastra o vídeo como `draft` e retorna URLs pré-assinadas de multipart (envio direto ao storage, sem bytes pela API). `POST /videos/:id/complete` fecha o multipart, transiciona para `processing` e enfileira `video.process`.
+  - Entrega (públicos, por `slug` único): `GET /videos/:slug` (detalhes), `GET /videos/:slug/stream` (Range/206), `GET /videos/:slug/download`, `GET /videos/:slug/thumbnail`.
+  - Status: `draft → processing → ready | error` (retry com backoff via BullMQ; após esgotar, o worker marca `error`).
+- **`src/storage/`** — `StorageModule`/`StorageService` (S3-compatível: MinIO local, S3 em produção). Bucket único `streamtube`, chaves `videos/{id}/...`. Compartilhado pela API e pelo worker.
+- **`src/worker/`** — app NestJS separado (`createApplicationContext`) com `WorkerModule` e `VideoProcessingProcessor` (`@Processor('video-processing')`): baixa o original, extrai duração/metadados (ffprobe) e gera thumbnail (FFmpeg), depois marca `ready`.
+- **Fila** — BullMQ + Redis. A API produz (`@InjectQueue('video-processing')`); o worker consome.
 
 ## Code Conventions
 

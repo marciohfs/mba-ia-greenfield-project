@@ -1,0 +1,25 @@
+meta {
+  name: 5. Complete Upload (POST /videos/:id/complete)
+  type: http
+  seq: 5
+}
+
+post {
+  url: {{baseUrl}}/videos/{{videoId}}/complete
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  Authorization: Bearer {{access_token}}
+}
+
+body:json {
+  {
+    "uploadId": "{{uploadId}}",
+    "parts": [
+      { "ETag": "{{etag}}", "PartNumber": 1 }
+    ]
+  }
+}
